@@ -1,0 +1,51 @@
+﻿<UserControl x:Name="Parent"
+    x:Class="Codesys_Automation.User_Controls.ParentControl"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:Codesys_Automation.User_Controls"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    mc:Ignorable="d"
+    d:DesignHeight="28"
+    d:DesignWidth="100" RightTapped="Parent_RightTapped" Tapped="Parent_Tapped" PointerPressed="Parent_PointerPressed" >
+
+    <Grid Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
+        <!-- Nodes on the left -->
+        <Grid x:Name="LeftNodesGrid"
+              HorizontalAlignment="Left"
+              Width="20"
+              Height="28"
+              Margin="-15,0,0,0"
+              Background="Transparent"
+              ManipulationMode="All">
+            <Ellipse x:Name="LeftNode1"
+                     Width="10"
+                     Height="10"
+                     Fill="White"
+                     Stroke="Black"
+                     StrokeThickness="1"
+                     HorizontalAlignment="Center"
+                     VerticalAlignment="Center" PointerEntered="Node_PointerEntered" PointerExited="Node_PointerExited"/>
+        </Grid>
+        <!-- Nodes on the right -->
+        <Grid x:Name="RightNodesGrid"
+              HorizontalAlignment="Right"
+              Width="20"
+              Height="28"
+              Margin="0,0,-14,0"
+              Background="Transparent"
+              ManipulationMode="All">
+            <Ellipse x:Name="RightNode1"
+                     Width="10"
+                     Height="10"
+                     Fill="White"
+                     Stroke="Black"
+                     StrokeThickness="1"
+                     HorizontalAlignment="Center"
+                     VerticalAlignment="Center" PointerEntered="Node_PointerEntered" PointerExited="Node_PointerExited"/>
+        </Grid>
+        <Grid x:Name="Grid1" Background="LightBlue" BorderBrush="Black" BorderThickness="1,1,1,1" ManipulationDelta="Grid_ManipulationDelta" ManipulationMode="TranslateX, TranslateY">
+            <TextBlock x:Name="TextBlock1" TextAlignment="Center" Text="Parent" Padding="3" FontSize="14" FontWeight="Normal"/>
+        </Grid>
+    </Grid>
+</UserControl>

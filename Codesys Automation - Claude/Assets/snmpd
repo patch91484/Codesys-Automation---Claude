@@ -1,0 +1,4 @@
+usmUser 1 3 0x80001f888064bfcd164f004af7 "admin" "admin" NULL .1.3.6.1.6.3.10.1.1.2 0xa6f08f8c0303d22d58d0094d547e0427 .1.3.6.1.6.3.10.1.2.2 0xa6f08f8c0303d22d58d0094d547e0427 ""
+setserialno 344972888
+engineBoots 7
+oldEngineID 0x80001f888064bfcd164f004af7

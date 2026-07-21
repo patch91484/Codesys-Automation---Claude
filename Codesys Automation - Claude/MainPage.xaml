@@ -1,0 +1,53 @@
+﻿<Page
+    x:Class="Codesys_Automation.MainPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:Codesys_Automation"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:local1="using:Codesys_Automation.Views"
+    mc:Ignorable="d"
+    Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
+
+    <Grid Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <NavigationView x:Name="NavigationViewControl"
+                        PaneDisplayMode="Top"
+                        IsSettingsVisible="False"
+                        SelectionChanged="NavigationViewControl_SelectionChanged"
+                        Grid.Row="0">
+            <NavigationView.MenuItems>
+                <NavigationViewItem Icon="Home" Content="Main Layout" Tag="MainLayoutPage"/>
+                <NavigationViewItem Icon="AlignLeft" Content="GVL" Tag="GVLPage"/>
+                <NavigationViewItem Icon="AlignLeft" Content="IO Mapping" Tag="IOMappingPage"/>
+                <NavigationViewItem Icon="AlignLeft" Content="Equipment" Tag="EquipmentPage"/>
+                <NavigationViewItem Icon="AlignLeft" Content="Paths" Tag="PathsPage"/>
+                <NavigationViewItem Icon="AlignLeft" Content="Gates" Tag="GatesPage"/>
+                <NavigationViewItem Icon="AlignLeft" Content="Aeration" Tag="AerationPage"/>
+                <NavigationViewItem Icon="AlignLeft"  Content="Destination Commodity" Tag="CommodityPage"/>
+                <NavigationViewItem Icon="Save" Content="Save" Tag="SaveState"/>
+                <NavigationViewItem Icon="OpenFile" Content="Open" Tag="OpenState"/>
+
+            </NavigationView.MenuItems>
+        </NavigationView>
+
+        <Grid x:Name="ContentGrid" Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="77*"/>
+                <ColumnDefinition Width="298*"/>
+            </Grid.ColumnDefinitions>
+            <local1:Main_Layout x:Name="MainLayoutPage" Visibility="Visible" Grid.ColumnSpan="2"/>
+            <local1:GVL x:Name="GVLPage" Visibility="Collapsed" Grid.ColumnSpan="2"/>
+            <local1:IO_Mapping x:Name="IOMappingPage" Visibility="Collapsed" Grid.ColumnSpan="2"/>
+            <local1:Equipment x:Name="EquipmentPage" Visibility="Collapsed" Grid.ColumnSpan="2"/>
+            <local1:Paths x:Name="PathsPage" Visibility="Collapsed" Grid.ColumnSpan="2"/>
+            <local1:Destination_Commodity x:Name="CommodityPage" Visibility="Collapsed" Grid.ColumnSpan="2"/>
+            <local1:Gates x:Name="GatesPage" Visibility="Collapsed" Grid.ColumnSpan="2"/>
+            <local1:Aeration x:Name="AerationPage" Visibility="Collapsed" Grid.ColumnSpan="2"/>
+
+        </Grid>
+    </Grid>
+</Page>

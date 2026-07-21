@@ -1,0 +1,329 @@
+﻿using Codesys_Automation.User_Controls;
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Runtime.InteropServices.WindowsRuntime;
+using Windows.Foundation;
+using Windows.Foundation.Collections;
+using Windows.UI.Xaml;
+using Windows.UI.Xaml.Controls;
+using Windows.UI.Xaml.Controls.Primitives;
+using Windows.UI.Xaml.Data;
+using Windows.UI.Xaml.Input;
+using Windows.UI.Xaml.Media;
+using Windows.UI.Xaml.Navigation;
+
+// The Blank Page item template is documented at https://go.microsoft.com/fwlink/?LinkId=234238
+
+namespace Codesys_Automation.Views
+{
+    /// <summary>
+    /// An empty page that can be used on its own or navigated to within a Frame.
+    /// </summary>
+    public sealed partial class Paths : Page
+    {
+        private Main_Layout mainLayout;
+        private List<ParentControl> tagList = new List<ParentControl>();
+        string prefix;
+        string pathTag;
+        public Paths()
+        {
+            this.InitializeComponent();
+            mainLayout = Main_Layout.CurrentInstance;
+        }
+        public void Refresh()
+        {
+            Canvas canvas = mainLayout.canvas;
+            tagList.Clear();
+            Logic.Text = "";
+            prefix = "GVL." + mainLayout.prefix;
+
+            foreach (var element in canvas.Children)
+            {
+                if (element is ParentControl parent)
+                {
+                    tagList.Add(parent);
+                }
+            }
+
+            foreach (ParentControl parent in tagList)
+            {
+                if (parent.customControl is LegTwinMtr || (parent.customControl is Conv && parent.TagName.Contains("Lg")))
+                {
+                    pathTag = $"{prefix}{parent.TagName}.Inlk";
+                    string path = GetPaths(parent, "", parent.FlowsTo, prefix);
+                    Logic.Text += $"\n\n// {parent.customControl.Comment} Interlock\n";
+                    Logic.Text += $"{path}\n";
+                }
+            }
+            foreach (ParentControl parent in tagList)
+            {
+                if (parent.customControl is Conv && !parent.TagName.Contains("Lg"))
+                {
+                    pathTag = $"{prefix}{parent.TagName}.Path";
+                    string path = GetPaths(parent, "", parent.FlowsTo, prefix);
+                    Logic.Text += $"\n\n// {parent.customControl.Comment} Path\n";
+                    Logic.Text += $"{path}\n";
+                }
+            }
+        }
+
+        public string GetPaths(ParentControl parent, string pathString, List<int> flowList, string prefix, int indentLevel = 0)
+        {
+            // Generate indentation string
+            var indent = GetIndex(pathString);
+            //var indent = new String('\t', indentLevel);
+            //var prev_indent = new String('\t', indentLevel);
+            //if (indentLevel > 0) { prev_indent = new String('\t', indentLevel - 1); }
+
+            int totalGates = 0;
+            List<ParentControl> gateList = new List<ParentControl>();
+            bool firstRun = true;
+
+            foreach (int id in flowList)
+            {
+                ParentControl flowsTo = mainLayout.GetControlById(id);
+                if (flowsTo.customControl is GateOC || flowsTo.customControl is GateOC4Lmt)
+                {
+                    totalGates += 1;
+                    gateList.Add(flowsTo);
+                }
+            }
+            foreach (int id in flowList)
+            {
+                ParentControl flowsTo = mainLayout.GetControlById(id);
+
+                string tagname = flowsTo.TagName;
+                string name = parent.TagName;
+
+                if (flowsTo.customControl is GateOC || flowsTo.customControl is GateOC4Lmt)
+                {
+                    if (totalGates == 1)
+                    {
+                        if (pathString.Contains($"{indent}OpenControl\n"))
+                        {
+                            pathString = mainLayout.ReplaceFirstOccurrence(pathString, "OpenControl", $"IF {prefix}{flowsTo.TagName}.OpnPlt THEN\n\t{indent}OpenControl\n{indent}ELSIF {prefix}{flowsTo.TagName}.ClsPlt THEN\n\t{indent}CloseControl\n{indent}ELSE\n{indent}\t{pathTag} := False;\n{indent}END_IF");
+                        }
+                        else if (pathString.Contains($"{indent}CloseControl\n"))
+                        {
+                            pathString = mainLayout.ReplaceFirstOccurrence(pathString, "CloseControl", $"IF {prefix}{flowsTo.TagName}.OpnPlt THEN\n\t{indent}OpenControl\n{indent}ELSIF {prefix}{flowsTo.TagName}.ClsPlt THEN\n\t{indent}CloseControl\n{indent}ELSE\n{indent}\t{pathTag} := False;\n{indent}END_IF");
+                        }
+                        else if (pathString.Contains($"{indent}DstControl\n"))
+                        {
+                            pathString = mainLayout.ReplaceFirstOccurrence(pathString, "DstPosition", flowsTo.customControl.Comment);
+                            pathString = mainLayout.ReplaceFirstOccurrence(pathString, "DstControl", $"IF {prefix}{flowsTo.TagName}.OpnPlt THEN\n\t{indent}OpenControl\n{indent}ELSIF {prefix}{flowsTo.TagName}.ClsPlt THEN\n\t{indent}CloseControl\n{indent}ELSE\n{indent}\t{pathTag} := False;\n{indent}END_IF");
+                        }
+                        else
+                        {
+                            pathString += $"{indent}IF {prefix}{flowsTo.TagName}.OpnPlt THEN\n\tOpenControl\n";
+                            pathString += $"{indent}ELSIF {prefix}{flowsTo.TagName}.ClsPlt THEN\n\tCloseControl\n";
+                            pathString += $"{indent}ELSE\n{indent}\t{pathTag} := False;\n{indent}END_IF";
+                        }
+
+                        pathString = GetPaths(flowsTo, pathString, flowsTo.FlowsTo, prefix, indentLevel + 1);
+                    }
+                    else
+                    {
+                        if (firstRun)
+                        {
+                            string tempGatePath = "";
+                            for (int i = 0; i < gateList.Count; i++)
+                            {
+                                if (i == 0) { tempGatePath += $"{indent}IF {prefix}{gateList[i].TagName}.OpnPlt "; }
+                                else { tempGatePath += $"{indent}ELSIF {prefix}{gateList[i].TagName}.OpnPlt "; }
+                                foreach (ParentControl gate in gateList)
+                                {
+                                    if (gate.TagName != gateList[i].TagName)
+                                    {
+                                        tempGatePath += $"AND {prefix}{gate.TagName}.ClsPlt ";
+                                    }
+                                }
+                                tempGatePath += $"THEN\n{indent}\tOpenControl\n";
+                                tempGatePath = GetPaths(gateList[i], tempGatePath, gateList[i].FlowsTo, prefix, indentLevel + 1);
+                            }
+                            tempGatePath += $"{indent}ELSE\n{indent}\t{pathTag} := False;\n{indent}END_IF";
+
+                            if (pathString.Contains($"{indent}OpenControl\n"))
+                            {
+                                pathString = mainLayout.ReplaceFirstOccurrence(pathString, "OpenControl", tempGatePath);
+                            }
+                            else if (pathString.Contains($"{indent}CloseControl\n"))
+                            {
+                                pathString = mainLayout.ReplaceFirstOccurrence(pathString, "CloseControl", tempGatePath);
+                            }
+                            else if (pathString.Contains($"{indent}DstControl\n"))
+                            {
+                                pathString = mainLayout.ReplaceFirstOccurrence(pathString, $"{indent}DstControl", tempGatePath);
+                            }
+                            else
+                            {
+                                pathString += tempGatePath;
+                            }
+                        }
+                    }
+                }
+                else if (flowsTo.customControl is Tank)
+                {
+                    if (pathString.Contains($"{indent}OpenControl\n"))
+                    {
+                        pathString = mainLayout.ReplaceFirstOccurrence(pathString, "OpenControl", $"{pathTag} := True;");
+                    }
+                    else if (pathString.Contains($"{indent}CloseControl\n"))
+                    {
+                        pathString = mainLayout.ReplaceFirstOccurrence(pathString, "CloseControl", $"{pathTag} := True;");
+                    }
+                    else if (pathString.Contains($"{indent}DstControl\n"))
+                    {
+                        pathString = mainLayout.ReplaceFirstOccurrence(pathString, "DstControl", $"{pathTag} := True;");
+                    }
+                    else if (String.IsNullOrEmpty(pathString))
+                    {
+                        pathString = $"{pathTag} := True;";
+                    }
+                }
+                else if (flowsTo.customControl is SchlagelDst || flowsTo.customControl is DstLimits)
+                {
+                    string tempDstPath = "";
+
+                    for (int i = 0; i < flowsTo.FlowsTo.Count; i++)
+                    {
+                        string if_elseif = i > 0 ? "ELSIF" : "IF";
+                        ParentControl dstFlowsTo = mainLayout.GetControlById(flowsTo.FlowsTo[i]);
+                        tempDstPath += $"{indent}{if_elseif} {prefix}{flowsTo.TagName}.Pos='{dstFlowsTo.customControl.Comment}' THEN\n{indent}\tDstControl\n";
+                        if (dstFlowsTo.customControl is GateOC || dstFlowsTo.customControl is GateOC4Lmt)
+                        {
+                            tempDstPath = mainLayout.ReplaceFirstOccurrence(tempDstPath, "DstControl", $"IF {prefix}{dstFlowsTo.TagName}.OpnPlt THEN\n\t\t{indent}OpenControl\n\t{indent}ELSIF {prefix}{dstFlowsTo.TagName}.ClsPlt THEN\n\t\t{indent}CloseControl\n\t{indent}ELSE\n{indent}\t\t{pathTag} := False;\n{indent}\tEND_IF");
+                            indentLevel += 1;
+                        }
+                        if (dstFlowsTo.customControl is Conv)
+                        {
+                            tempDstPath = mainLayout.ReplaceFirstOccurrence(tempDstPath, "DstControl", $"{pathTag} := {prefix}{dstFlowsTo.TagName}.Load;");
+                        }
+                        else
+                        {
+                            tempDstPath = GetPaths(dstFlowsTo, tempDstPath, dstFlowsTo.FlowsTo, prefix, indentLevel + 1); 
+                        }
+                    }
+                    tempDstPath += $"{indent}ELSE\n{indent}\t{pathTag} := False;\n{indent}END_IF";
+                    if (pathString.Contains($"{indent}OpenControl\n"))
+                    {
+                        pathString = mainLayout.ReplaceFirstOccurrence(pathString, $"{indent}OpenControl", tempDstPath);
+                    }
+                    else if (pathString.Contains($"{indent}CloseControl\n"))
+                    {
+                        pathString = mainLayout.ReplaceFirstOccurrence(pathString, $"{indent}CloseControl", tempDstPath);
+                    }
+                    else if (pathString.Contains($"{indent}DstControl\n"))
+                    {
+                        pathString = mainLayout.ReplaceFirstOccurrence(pathString, "DstPosition", flowsTo.customControl.Comment);
+                        pathString = mainLayout.ReplaceFirstOccurrence(pathString, $"DstControl", tempDstPath);
+                    }
+                    else
+                    {
+                        pathString += tempDstPath;
+                    }
+                    //break;
+                    //pathString = GetCommodityInterlock(flowsTo, pathString, flowsTo.FlowsTo, indentLevel + 1);
+                }
+                else if (flowsTo.customControl is Conv && !flowsTo.TagName.Contains("Lg"))
+                {
+                    if (pathString.Contains($"{indent}OpenControl\n"))
+                    {
+                        pathString = mainLayout.ReplaceFirstOccurrence(pathString, "OpenControl", $"{pathTag} := {prefix}{flowsTo.TagName}.Load;");
+                    }
+                    else if (pathString.Contains($"{indent}CloseControl\n"))
+                    {
+                        pathString = mainLayout.ReplaceFirstOccurrence(pathString, "CloseControl", $"{pathTag} := {prefix}{flowsTo.TagName}.Load;");
+                    }
+                    else if (pathString.Contains($"{indent}DstControl\n"))
+                    {
+                        pathString = mainLayout.ReplaceFirstOccurrence(pathString, "DstControl", $"{pathTag} := {prefix}{flowsTo.TagName}.Load;");
+                    }
+                    else if(String.IsNullOrEmpty(pathString))
+                    {
+                        pathString = $"{pathTag} := {prefix}{flowsTo.TagName}.Load;";
+                    }
+
+                }
+                else if (flowsTo.customControl is LegTwinMtr || (flowsTo.customControl is Conv && flowsTo.TagName.Contains("Lg")))
+                {
+                    if (pathString.Contains($"{indent}OpenControl\n"))
+                    {
+                        pathString = mainLayout.ReplaceFirstOccurrence(pathString, "OpenControl", $"{pathTag} := {prefix}{flowsTo.TagName}.Load AND {prefix}{flowsTo.TagName}.Inlk;");
+                    }
+                    else if (pathString.Contains($"{indent}CloseControl\n"))
+                    {
+                        pathString = mainLayout.ReplaceFirstOccurrence(pathString, "CloseControl", $"{pathTag} := {prefix}{flowsTo.TagName}.Load AND {prefix}{flowsTo.TagName}.Inlk;");
+                    }
+                    else if (pathString.Contains($"{indent}DstControl\n"))
+                    {
+                        pathString = mainLayout.ReplaceFirstOccurrence(pathString, "DstControl", $"{pathTag} := {prefix}{flowsTo.TagName}.Load AND {prefix}{flowsTo.TagName}.Inlk;");
+                    }
+                    else if (String.IsNullOrEmpty(pathString))
+                    {
+                        pathString = $"{pathTag} := {prefix}{flowsTo.TagName}.Load AND {prefix}{flowsTo.TagName}.Inlk;";
+                    }
+
+                }
+                firstRun = false;
+            }
+            return pathString;
+        }
+        public static string GetIndex(string input)
+        {
+            string[] targets = { "OpenControl", "CloseControl", "DstControl" };
+
+            int firstOccurrenceIndex = int.MaxValue;
+            string firstString = null;
+
+            // Find the first occurrence of any of the target strings
+            foreach (var target in targets)
+            {
+                int index = input.IndexOf(target);
+                if (index != -1 && index < firstOccurrenceIndex)
+                {
+                    firstOccurrenceIndex = index;
+                    firstString = target;
+                }
+            }
+
+            if (firstOccurrenceIndex == int.MaxValue)
+            {
+                //None of the target strings were found in the input.
+                return "";
+
+            }
+
+            // Find the preceding newline character's position relative to the first occurrence string.
+            int newLineIndex = input.LastIndexOf('\n', firstOccurrenceIndex);
+
+            if (newLineIndex == -1)
+            {
+                // No preceding newline was found before the target string
+                return "";
+            }
+
+            // Calculate the substring between the newline and the first occurrence string.
+            string between = input.Substring(newLineIndex + 1, firstOccurrenceIndex - newLineIndex - 1);
+
+            // Count the tabs in that substring.
+            int indentLevel = between.Count(c => c == '\t');
+
+            string indent = new String('\t', indentLevel);
+            return indent;
+        }
+        public static string ReplaceLastEndIf(string source, string replace)
+        {
+            if (source.EndsWith("END_IF\r"))
+            {
+                return source.Substring(0, source.Length - "END_IF\r".Length) + replace;
+            }
+            else
+            {
+                source += "\n\n";
+            }
+            return source;
+        }
+    }
+}

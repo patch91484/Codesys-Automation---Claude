@@ -1,0 +1,102 @@
+﻿<Page
+    x:Class="Codesys_Automation.Views.Main_Layout"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:Codesys_Automation"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:controls="using:Microsoft.Toolkit.Uwp.UI.Controls"
+    mc:Ignorable="d"
+    Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
+    <Page.Resources>
+        <local:StringFormatConverter x:Key="StringFormatConverter"/>
+
+    </Page.Resources>
+    <Grid>
+        <FlyoutBase.AttachedFlyout>
+            <MenuFlyout/>
+        </FlyoutBase.AttachedFlyout>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+        <Grid Grid.Column="0">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+            <Grid Grid.Row="0" Margin="0,0,0,10">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel Orientation="Vertical" Spacing="10" Grid.Column="0" Margin="0,0,15,0">
+                    <Button x:Name="LegTwinMtr_Btn" Content="LegTwinMtr" Width="100" Click="LegTwinMtr_Click"/>
+                    <Button x:Name="Conv_Btn" Content="Conv" Width="100" Click="Conv_Click"/>
+                    <Button x:Name="GateOC_Btn" Content="GateOC" Width="100" Click="GateOC_Click"/>
+                    <Button x:Name="GateOC4Lmt_Btn" Content="GateOC4Lmt" Width="100" Click="GateOC4Lmt_Click"/>
+                    <Button x:Name="GatePct_Btn" Content="GatePct" Width="100" Click="GatePct_Click"/>
+                    <Button x:Name="GateVFD_Btn" Content="GateVFD" Width="100" Click="GateVFD_Click"/>
+                    <Button x:Name="DstLimits_Btn" Content="DstLimits" Width="100" Click="DstLimits_Click"/>
+                    <Button x:Name="SchlagelDst_Btn" Content="SchlagelDst" Width="100" Click="SchlagelDst_Click"/>
+                    <Button x:Name="Tank_Btn" Content="Tank" Width="100" Click="Tank_Click"/>
+                    <Button x:Name="Fan_Btn" Content="Fan" Width="100" Click="Fan_Click"/>
+                    <!-- Add more buttons here for other user controls -->
+                    
+                </StackPanel>
+                <StackPanel Orientation="Vertical" Spacing="5" Grid.Column="1" Padding="0,0,15,0">
+                    <TextBlock TextWrapping="Wrap" Text="Tag Prefix"/>
+                    <TextBox x:Name="tagPrefix" TextWrapping="Wrap">
+                        <ToolTipService.ToolTip>
+                            <ToolTip Content="3 letter facility tag prefix"/>
+                        </ToolTipService.ToolTip>
+                    </TextBox>
+                    <TextBlock TextWrapping="Wrap" Text="IO Prefix"/>
+                    <TextBox x:Name="ioPrefix" TextWrapping="Wrap">
+                        <ToolTipService.ToolTip>
+                            <ToolTip Content="Prefix for IO addresses (used for additional nodes). Example 'N1' => N1_I1_01"/>
+                        </ToolTipService.ToolTip>
+                    </TextBox>
+                </StackPanel>
+                <StackPanel Orientation="Vertical" Spacing="5" Grid.Column="2" Padding="0,0,5,0">
+                    <TextBlock TextWrapping="Wrap" Text="Next Input"/>
+                    <TextBox x:Name="nextInputIn" TextWrapping="Wrap" LostFocus="nextInputIn_LostFocus"/>
+                    <TextBlock TextWrapping="Wrap" Text="Next Output"/>
+                    <TextBox x:Name="nextOutputIn" TextWrapping="Wrap" LostFocus="nextOutputIn_LostFocus"/>
+                    <TextBlock TextWrapping="Wrap" Text="Next Analog"/>
+                    <TextBox x:Name="nextAnalogIn" TextWrapping="Wrap" LostFocus="nextAnalogIn_LostFocus"/>
+                    <TextBlock Canvas.Left="11" TextWrapping="Wrap" Text="Inputs per card" Canvas.Top="875"/>
+                    <TextBox x:Name="inputsPerCardIn" Canvas.Left="23" TextWrapping="Wrap" Canvas.Top="894" TextChanged="inputsPerCardIn_TextChanged"/>
+                    <TextBlock Canvas.Left="155" TextWrapping="Wrap" Text="Outputs per card" Canvas.Top="875"/>
+                    <TextBox x:Name="outputsPerCardIn" Canvas.Left="163" TextWrapping="Wrap" Canvas.Top="894" TextChanged="outputsPerCardIn_TextChanged"/>
+                    <TextBlock Canvas.Left="285" TextWrapping="Wrap" Text="Analogs per card" Canvas.Top="875"/>
+                    <TextBox x:Name="analogsPerCardIn" Canvas.Left="297" TextWrapping="Wrap" Canvas.Top="894" TextChanged="analogsPerCardIn_TextChanged"/>
+                </StackPanel>
+            </Grid>
+            <controls:DataGrid x:Name="PropertyEditor" AutoGenerateColumns="False" CellEditEnding="PropertyEditor_CellEditEnding" Grid.Row="1" Tapped="PropertyEditor_Tapped" SelectionChanged="PropertyEditor_SelectionChanged" RightTapped="PropertyEditor_RightTapped" PreviewKeyDown="PropertyEditor_PreviewKeyDown">
+                <controls:DataGrid.Columns>
+                    <controls:DataGridTextColumn Header="Property Name" Binding="{Binding Name}" IsReadOnly="True"/>
+                    <controls:DataGridTemplateColumn Header="Value">
+                        <controls:DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding Value, Mode=OneWay, Converter={StaticResource StringFormatConverter}, ConverterParameter='{}{0:F2}'}" />
+                            </DataTemplate>
+                        </controls:DataGridTemplateColumn.CellTemplate>
+                        <controls:DataGridTemplateColumn.CellEditingTemplate>
+                            <DataTemplate>
+                                <TextBox Text="{Binding Value, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                            </DataTemplate>
+                        </controls:DataGridTemplateColumn.CellEditingTemplate>
+                    </controls:DataGridTemplateColumn>
+                </controls:DataGrid.Columns>
+            </controls:DataGrid>
+            <ComboBox x:Name="EqType" VerticalAlignment="Bottom" Width="120" PlaceholderText="Type Select" HorizontalAlignment="Center" Grid.Row="2" SelectionChanged="EqType_SelectionChanged"/>
+        </Grid>
+        <Border BorderBrush="Black" BorderThickness="2" Grid.Column="1" Grid.Row="1">
+            <ScrollViewer x:Name="scrollViewer" IsTabStop="True" KeyDown="scrollViewer_KeyDown" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+                <Canvas x:Name="canvasControl" ManipulationMode="All" Background="White"  Grid.Column="1" Width="10000" Height="10000" PointerPressed="canvasControl_PointerPressed" PointerMoved="canvasControl_PointerMoved" Tapped="canvasControl_Tapped" RightTapped="canvasControl_RightTapped" PointerReleased="canvasControl_PointerReleased"/>
+            </ScrollViewer>
+        </Border>
+    </Grid>
+</Page>
